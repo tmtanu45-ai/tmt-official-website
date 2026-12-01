@@ -1,0 +1,27 @@
+import { Link, useLocation, NavLink } from 'react-router-dom';
+import { Menu, X, Sun, Moon, Volume2, VolumeX } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { cn } from '@/utils/helpers';
+import { Button } from '@/components/ui/Button';
+import { Modal, ModalProvider, ModalHeader, ModalContent, ModalFooter, useModalContext } from '@/components/ui/Modal';
+import { audioManager, playSound, setSoundEnabled, isSoundEnabled } from '@/lib/audio';
+import { useAuth, useReducedMotion } from '@/hooks';
+
+const NAV_ITEMS = [{ label: 'Home', href: '/' }, { label: 'About', href: '/about' }, { label: 'Videos', href: '/videos' }, { label: 'Projects', href: '/projects' }, { label: 'AI Studio', href: '/ai-studio' }, { label: 'Updates', href: '/updates' }, { label: 'Feedback', href: '/feedback' }, { label: 'Contact', href: '/contact' }];
+
+function MobileMenu() { const { isOpen, close } = useModalContext(); const reducedMotion = useReducedMotion();
+  useEffect(() => { if (isOpen) document.body.style.overflow = 'hidden'; else document.body.style.overflow = ''; return () => { document.body.style.overflow = ''; }; }, [isOpen]);
+  return <Modal closeOnOverlayClick={true} closeOnEscape={true} size="full"><ModalHeader className="border-b border-[rgb(var(--color-glass-border))]"><Link to="/" onClick={close} className="font-display font-semibold text-xl text-[rgb(var(--color-text))]">TMT OFFICIAL</Link></ModalHeader><ModalContent className="py-8"><nav className="flex flex-col gap-2">{NAV_ITEMS.map(item => <NavLink key={item.href} to={item.href} onClick={close} className={({ isActive }) => cn('px-4 py-4 rounded-xl text-lg font-medium transition-colors', isActive ? 'bg-[rgb(var(--color-accent))/0.15] text-[rgb(var(--color-accent))]' : 'text-[rgb(var(--color-text-muted))] hover:text-[rgb(var(--color-text))] hover:bg-[rgb(var(--color-glass-hover))]')}>{item.label}</NavLink>)}</nav><div className="mt-8 pt-8 border-t border-[rgb(var(--color-glass-border))]"><Link to="/updates" onClick={close} className="btn-primary w-full justify-center py-4 text-lg">Subscribe for Updates</Link></div></ModalContent></Modal>;
+}
+
+function DesktopNav() { const { adminUser, signOut } = useAuth();
+  return <nav className="hidden lg:flex items-center gap-8" aria-label="Main navigation">{NAV_ITEMS.map(item => <NavLink key={item.href} to={item.href} className={({ isActive }) => cn('px-3 py-2 rounded-lg text-sm font-medium transition-colors', isActive ? 'text-[rgb(var(--color-accent))] bg-[rgb(var(--color-accent))/0.1]' : 'text-[rgb(var(--color-text-muted))] hover:text-[rgb(var(--color-text))] hover:bg-[rgb(var(--color-glass-hover))]')}>{item.label}</NavLink>)} {adminUser ? <> <Link to="/admin" className="btn-secondary text-sm">Dashboard</Link> <Button variant="ghost" size="sm" onClick={signOut}>Logout</Button> </> : <Link to="/admin/login" className="btn-primary text-sm">Admin</Link>}</nav>;
+}
+
+function SoundToggle() { const [enabled, setEnabled] = useState(isSoundEnabled()); const toggle = () => { const newEnabled = !enabled; setEnabled(newEnabled); setSoundEnabled(newEnabled); if (newEnabled) playSound('click'); }; return <Button variant="ghost" size="sm" onClick={toggle} aria-label={enabled ? 'Disable sound' : 'Enable sound'} aria-pressed={enabled}>{enabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}</Button>; }
+
+function ThemeToggle() { const [dark, setDark] = useState(() => { if (typeof window === 'undefined') return true; const stored = localStorage.getItem('tmt-theme'); if (stored) return stored === 'dark'; return window.matchMedia('(prefers-color-scheme: dark)').matches; }); useEffect(() => { const root = document.documentElement; if (dark) root.classList.add('dark'); else root.classList.remove('dark'); localStorage.setItem('tmt-theme', dark ? 'dark' : 'light'); }, [dark]); return <Button variant="ghost" size="sm" onClick={() => setDark(d => !d)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>{dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>; }
+
+export function Navigation() { const [mobileMenuOpen, setMobileMenuOpen] = useState(false); const location = useLocation(); const scrolled = location.pathname !== '/'; const reducedMotion = useReducedMotion();
+  return <ModalProvider defaultOpen={mobileMenuOpen}><header className={cn('fixed top-0 left-0 right-0 z-[var(--z-nav)] transition-all duration-300', scrolled ? 'bg-[rgb(var(--color-bg))/0.8] backdrop-blur-[var(--blur-xl)] border-b border-[rgb(var(--color-glass-border))]' : 'bg-transparent')} style={{ transitionDuration: reducedMotion ? '0ms' : '300ms' }}><div className="container-main"><div className="flex items-center justify-between h-[var(--nav-height)]"><Link to="/" className="font-display font-semibold text-xl text-[rgb(var(--color-text))] z-10" aria-label="TMT OFFICIAL Home">TMT OFFICIAL</Link><div className="hidden lg:flex items-center gap-6"><DesktopNav /><div className="flex items-center gap-3 ml-4"><SoundToggle /><ThemeToggle /></div></div><div className="lg:hidden flex items-center gap-3"><SoundToggle /><ThemeToggle /><Button variant="ghost" size="sm" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu" aria-expanded={mobileMenuOpen}><Menu className="w-6 h-6" /></Button></div></div></div></header><MobileMenu /></ModalProvider>;
+}
